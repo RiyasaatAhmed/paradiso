@@ -64,6 +64,13 @@ export function createPlayerScreen({
 
   const timeline = new VirtualTimeline({ onRestart: (seconds) => loadStream(seconds) });
 
+  /**
+   * The last position the film was actually seen at. A failed element resets
+   * its own clock to zero, so after an error `position()` only knows where the
+   * stream began -- a retry from there would throw away everything watched since.
+   */
+  let lastSeen = 0;
+
   const controls = createControlBar({
     focus,
     handlers: { togglePlay, nudge, cycleSubtitles, cycleAudio, cycleMode, exit, toggleFullscreen },
@@ -125,6 +132,7 @@ export function createPlayerScreen({
     // A direct stream is served whole and seeks itself, so its offset is always
     // zero. Anything else begins at the requested point.
     timeline.reset(nativeSeek ? 0 : startSeconds);
+    lastSeen = startSeconds;
     setSpinner(true);
 
     video.src = api.streamUrl({
@@ -189,6 +197,7 @@ export function createPlayerScreen({
   }
 
   function tick(): void {
+    if (!timeline.isSeeking && video.currentTime > 0) lastSeen = position();
     controls.renderProgress(position(), duration());
     renderSubtitleAt(position());
   }
@@ -368,7 +377,7 @@ export function createPlayerScreen({
 
     const fallback = nextModeAfter(session.mode);
     if (fallback) {
-      const resumeAt = position();
+      const resumeAt = lastSeen;
       session.mode = fallback;
       toast(`Retrying as ${MODE_LABELS[fallback]}…`);
       refreshControls();
@@ -389,7 +398,7 @@ export function createPlayerScreen({
         if (!session) return;
         box.hidden = true;
         session.mode = PlaybackMode.TRANSCODE;
-        loadStream(position());
+        loadStream(lastSeen);
       })
     );
     actions.appendChild(focusableButton('btn', 'Back to list', onDismiss));
