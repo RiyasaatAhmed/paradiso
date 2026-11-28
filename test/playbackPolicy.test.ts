@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { AudioTrack } from '../shared/contracts.ts';
 import { buildFfmpegArgs, chooseMode, type PlaybackShape } from '../src/media/playbackPolicy.ts';
-import { PlaybackMode } from '../shared/playback.ts';
+import { nextModeAfter, PlaybackMode } from '../shared/playback.ts';
 
 /** Builds the minimum a playback decision needs, so tests read as intent. */
 function file({
@@ -145,5 +145,19 @@ describe('buildFfmpegArgs', () => {
       h264Encoder: 'libx264',
     });
     assert.ok(args.includes('libx264'));
+  });
+});
+
+describe('nextModeAfter', () => {
+  it('retries a rejected remux as a conversion, never as the raw file', () => {
+    assert.equal(nextModeAfter(PlaybackMode.REMUX), PlaybackMode.TRANSCODE);
+  });
+
+  it('retries a rejected direct stream as a remux', () => {
+    assert.equal(nextModeAfter(PlaybackMode.DIRECT), PlaybackMode.REMUX);
+  });
+
+  it('gives up once a conversion has been refused', () => {
+    assert.equal(nextModeAfter(PlaybackMode.TRANSCODE), null);
   });
 });

@@ -47,7 +47,15 @@ export function isPlaybackMode(value: unknown): value is PlaybackMode {
 /** Only a direct stream can seek without restarting ffmpeg. */
 export const seeksNatively = (mode: PlaybackMode): boolean => mode === PlaybackMode.DIRECT;
 
-/** The next mode to try after the given ones failed, or null when out of options. */
-export function nextModeAfter(attempted: readonly PlaybackMode[]): PlaybackMode | null {
-  return MODE_LADDER.find((mode) => !attempted.includes(mode)) ?? null;
+/**
+ * The mode to retry with after `failed` was rejected, or null when out of options.
+ *
+ * Only ever climbs. Every rung is more compatible than the one below it, so a
+ * TV that refused a remux will not do better with the raw file -- and the raw
+ * file is usually what the probe already ruled out. Falling back to Direct on an
+ * MKV is worse than failing: Tizen plays it from the start and ignores every
+ * seek, so the viewer loses their place and their resume point with it.
+ */
+export function nextModeAfter(failed: PlaybackMode): PlaybackMode | null {
+  return MODE_LADDER[MODE_LADDER.indexOf(failed) + 1] ?? null;
 }

@@ -20,7 +20,6 @@ interface Session {
   audioOrder: number;
   subtitleOrder: number;
   cues: Cue[];
-  attemptedModes: Mode[];
 }
 
 export interface PlayerScreen {
@@ -80,7 +79,6 @@ export function createPlayerScreen({
       audioOrder: request.audioOrder,
       subtitleOrder: request.subtitleOrder,
       cues: [],
-      attemptedModes: [],
     };
 
     root.hidden = false;
@@ -362,14 +360,13 @@ export function createPlayerScreen({
 
   /**
    * A TV can reject a file the probe expected it to play. Rather than blame the
-   * viewer, walk down the mode ladder and try the next, more compatible option.
+   * viewer, climb the mode ladder and try the next, more compatible option.
    */
   function handlePlaybackError(): void {
     if (!session) return;
     setSpinner(false);
-    session.attemptedModes.push(session.mode);
 
-    const fallback = nextModeAfter(session.attemptedModes);
+    const fallback = nextModeAfter(session.mode);
     if (fallback) {
       const resumeAt = position();
       session.mode = fallback;
@@ -384,14 +381,13 @@ export function createPlayerScreen({
   function showUnplayable(): void {
     const box = byId('playerError');
     byId('peBody').textContent =
-      'Your TV refused this file in all three playback modes. It is most likely an unusual codec. You can still play it on your laptop browser.';
+      'Your TV refused this file even after converting it. It is most likely an unusual codec. You can still play it on your laptop browser.';
 
     const actions = clear(byId('peActions'));
     actions.appendChild(
       focusableButton('btn primary', 'Try Convert again', () => {
         if (!session) return;
         box.hidden = true;
-        session.attemptedModes = [];
         session.mode = PlaybackMode.TRANSCODE;
         loadStream(position());
       })
