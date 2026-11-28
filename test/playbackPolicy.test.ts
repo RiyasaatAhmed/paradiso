@@ -121,6 +121,11 @@ describe('buildFfmpegArgs', () => {
     assert.equal(args.at(-1), 'pipe:1');
   });
 
+  it('never makes fragments moof-relative, which Samsung TVs cannot follow', () => {
+    const args = buildFfmpegArgs({ inputPath: '/x.mkv', info, mode: PlaybackMode.REMUX });
+    assert.ok(!args.join(' ').includes('default_base_moof'));
+  });
+
   it('uses hardware encoding when VideoToolbox is available', () => {
     const args = buildFfmpegArgs({
       inputPath: '/x.mkv',

@@ -85,8 +85,13 @@ export function buildFfmpegArgs({
 
   // Fragmented MP4: playback can begin before ffmpeg knows the total duration,
   // which a normal MP4 header would have to state up front.
+  //
+  // Deliberately without default_base_moof. That flag makes each fragment
+  // locate its samples relative to the fragment itself, which Samsung's native
+  // Tizen player does not follow. Left out, ffmpeg writes an absolute byte
+  // position per fragment, which every player understands.
   args.push(
-    '-movflags', '+frag_keyframe+empty_moov+default_base_moof',
+    '-movflags', '+frag_keyframe+empty_moov',
     '-frag_duration', '1000000',
     '-f', 'mp4',
     'pipe:1'
