@@ -250,10 +250,22 @@ export function createPlayerScreen({
   }
 
   function togglePlay(): void {
-    if (video.paused) void video.play().catch(() => {});
+    if (video.paused) resume();
     else video.pause();
     refreshControls();
     showControls();
+  }
+
+  /**
+   * An element that believes it has reached the end starts over when told to
+   * play. For a film that has finished, that is right. For a TV with the wrong
+   * idea of the length it meant a pause could never be undone, so there the
+   * stream is asked for again from here instead, exactly as a seek would.
+   */
+  function resume(): void {
+    const believesItEnded = video.ended || video.currentTime >= video.duration;
+    if (believesItEnded) loadStream(VirtualTimeline.clamp(position(), duration()));
+    else void video.play().catch(() => {});
   }
 
   function cycleSubtitles(): void {
