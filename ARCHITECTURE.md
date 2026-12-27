@@ -130,6 +130,7 @@ views/
 
 player/
   timeline.ts           The virtual timeline                      [tested]
+  clock.ts              The picture's place in the stream         [tested, pure]
   subtitles.ts          WebVTT parsing and cue lookup             [tested, pure]
   controls.ts           Control bar rendering
 ```
@@ -166,7 +167,9 @@ because the element believed it had finished.
 `streamLength.ts` fixes the cause by writing the remaining length into the
 header as it goes past. It overwrites the zeros ffmpeg left and never inserts
 anything: fragments locate their samples by absolute byte position, so a longer
-header would misplace every one.
+header would misplace every one. `clock.ts` is the safeguard behind it, for a
+set that ignores the header. When the element says it is playing and its clock
+has stopped, the time is counted locally until the two agree.
 
 **Rows hand off to a grid.** A horizontal row is a browsing device for roughly
 twenty items; past that it is a corridor, and reaching the three hundredth item

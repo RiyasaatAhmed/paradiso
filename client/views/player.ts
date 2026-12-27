@@ -3,6 +3,7 @@ import { MODE_LABELS, MODE_LADDER, nextModeAfter, PlaybackMode, seeksNatively, t
 import { api } from '../core/api.ts';
 import { byId, clear, focusableButton } from '../core/dom.ts';
 import type { FocusManager } from '../navigation/focus.ts';
+import { PlaybackClock } from '../player/clock.ts';
 import { createControlBar, subtitleName } from '../player/controls.ts';
 import { cueTextAt, parseVtt, type Cue } from '../player/subtitles.ts';
 import { VirtualTimeline } from '../player/timeline.ts';
@@ -63,6 +64,7 @@ export function createPlayerScreen({
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   const timeline = new VirtualTimeline({ onRestart: (seconds) => loadStream(seconds) });
+  const clock = new PlaybackClock();
 
   /**
    * The last position the film was actually seen at. A failed element resets
@@ -132,6 +134,7 @@ export function createPlayerScreen({
     // A direct stream is served whole and seeks itself, so its offset is always
     // zero. Anything else begins at the requested point.
     timeline.reset(nativeSeek ? 0 : startSeconds);
+    clock.reset();
     lastSeen = startSeconds;
     setSpinner(true);
 
@@ -163,7 +166,7 @@ export function createPlayerScreen({
 
   // ---------------------------------------------------------------- position
 
-  const position = (): number => timeline.position(video.currentTime);
+  const position = (): number => timeline.position(clock.read(video));
   const duration = (): number => session?.info.duration ?? 0;
 
   function seekTo(target: number): void {
@@ -173,6 +176,7 @@ export function createPlayerScreen({
     if (seeksNatively(session.mode)) {
       try {
         video.currentTime = clamped;
+        clock.reset(clamped);
       } catch {
         // ignore; the element will settle on its own
       }
