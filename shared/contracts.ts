@@ -98,7 +98,11 @@ export interface LibraryResponse {
   libraries: string[];
 }
 
+/**
+ * One title and what is inside its file. The client keeps this for as long as
+ * the page is open, so nothing that changes belongs in it: where the viewer got
+ * to comes from `LibraryResponse.progress`, which is read again after every film.
+ */
 export interface MediaResponse extends LibraryItem {
   meta: ProbeResult;
-  resume: ResumePosition | null;
 }

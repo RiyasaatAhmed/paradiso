@@ -95,6 +95,8 @@ const player = createPlayerScreen({
       home.render();
       browse.refresh();
       returnTo(lastId);
+      // Last, because it is the screen on top and focus belongs to it.
+      detail.refresh();
     });
   },
   onDismiss: () => goBack(),

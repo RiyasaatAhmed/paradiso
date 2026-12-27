@@ -24,10 +24,6 @@ export class ProgressStore {
     return this.#store.all;
   }
 
-  get(id: string): ResumePosition | null {
-    return this.#store.get(id) ?? null;
-  }
-
   /**
    * Records a position, or clears it when the title is effectively unwatched or
    * finished -- so "Continue Watching" only ever holds things worth returning to.

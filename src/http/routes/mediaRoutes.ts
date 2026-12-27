@@ -11,7 +11,7 @@ const ONE_WEEK = 'public, max-age=604800';
 /** Details about a single title: its metadata, artwork and subtitles. */
 export function registerMediaRoutes(
   router: Router,
-  { catalog, describe, posterFor, subtitlesFor, progress }: Services
+  { catalog, describe, posterFor, subtitlesFor }: Services
 ): void {
   router.get(new RegExp(`^/api/media/${ID}$`), async ({ res, params }) => {
     const item = catalog.find(params[0] ?? '');
@@ -21,7 +21,6 @@ export function registerMediaRoutes(
     const body: MediaResponse = {
       ...publicFields,
       meta: await describe(item),
-      resume: progress.get(item.id),
     };
     sendJson(res, body);
   });

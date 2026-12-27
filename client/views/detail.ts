@@ -3,7 +3,6 @@ import {
   type AudioTrack,
   type LibraryItem,
   type MediaInfo,
-  type MediaResponse,
   type SubtitleTrack,
 } from '../../shared/contracts.ts';
 import { MODE_DESCRIPTIONS, MODE_LABELS, MODE_LADDER, type PlaybackMode } from '../../shared/playback.ts';
@@ -34,6 +33,8 @@ export interface DetailScreen {
   readonly isOpen: boolean;
   open(item: LibraryItem, autoPlayAt?: number): void;
   close(): void;
+  /** Redraw in place, so Resume offers the point the viewer has just left. */
+  refresh(): void;
 }
 
 export interface DetailOptions {
@@ -67,7 +68,6 @@ export function createDetailScreen({
 
   let item: LibraryItem | null = null;
   let info: MediaInfo | null = null;
-  let detail: MediaResponse | null = null;
   let choice: Choice = { mode: 'direct', audioOrder: 0, subtitleOrder: -1 };
 
   function open(target: LibraryItem, autoPlayAt?: number): void {
@@ -89,7 +89,6 @@ export function createDetailScreen({
           byId('sheetSpecs').textContent = `Could not read this file: ${loaded.meta.error}`;
           return;
         }
-        detail = loaded;
         info = loaded.meta;
         choice = {
           mode: info.mode,
@@ -122,9 +121,9 @@ export function createDetailScreen({
   }
 
   function render(): void {
-    if (!info || !item || !detail) return;
+    if (!info || !item) return;
     renderFacts(info, item);
-    renderActions(detail);
+    renderActions(item);
     renderOptions(info);
     byId('sheetHint').textContent = MODE_DESCRIPTIONS[choice.mode];
     focus.first();
@@ -148,11 +147,11 @@ export function createDetailScreen({
     meta.appendChild(el('span', 'tag', media.container.toUpperCase()));
   }
 
-  function renderActions(current: MediaResponse): void {
+  function renderActions(current: LibraryItem): void {
     const actions = clear(byId('sheetActions'));
-    const resume = current.resume;
+    const resume = store.progressFor(current.id);
 
-    if (resume && resume.seconds > 30) {
+    if (resume) {
       actions.appendChild(
         focusableButton('btn primary', `▶  Resume from ${formatClock(resume.seconds)}`, () =>
           start(resume.seconds)
@@ -236,5 +235,8 @@ export function createDetailScreen({
     },
     open,
     close,
+    refresh() {
+      if (!root.hidden) render();
+    },
   };
 }
