@@ -2,12 +2,14 @@ import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 
+import type { MediaInfo } from '../../shared/contracts.ts';
 import { PlaybackMode } from '../../shared/playback.ts';
 import type { LibraryEntry } from '../catalog/catalog.ts';
 import { log } from '../support/log.ts';
 import { parseByteRange, UNSATISFIABLE } from './byteRange.ts';
 import { spawnFfmpeg, type H264Encoder } from './ffmpeg.ts';
 import { buildFfmpegArgs, type PlaybackShape } from './playbackPolicy.ts';
+import { createLengthStamp } from './streamLength.ts';
 
 const READ_CHUNK = 1 << 20; // 1 MiB: fewer, larger reads keep the pipe full
 
@@ -53,7 +55,7 @@ export function streamFile(req: IncomingMessage, res: ServerResponse, item: Libr
 
 export interface TranscodeOptions {
   item: LibraryEntry;
-  info: PlaybackShape;
+  info: PlaybackShape & Pick<MediaInfo, 'duration'>;
   mode: Exclude<PlaybackMode, typeof PlaybackMode.DIRECT>;
   startSeconds: number;
   audioOrder: number;
@@ -63,13 +65,17 @@ export interface TranscodeOptions {
 /**
  * Runs ffmpeg and pipes its output to the response.
  *
- * Two details matter here:
+ * Three details matter here:
  *
  *   Backpressure. `pipe` propagates it, so ffmpeg produces at the speed the TV
  *   consumes rather than racing ahead and buffering a film into memory.
  *
  *   Cleanup. The process must die the moment the client disconnects, or every
  *   seek would leave an orphan transcode running for the rest of the film.
+ *
+ *   Length. ffmpeg cannot say how long the stream will be, and a Samsung TV
+ *   guesses badly when nobody tells it, so what is left of the film from here is
+ *   written in on the way past.
  */
 export function streamTranscode(
   req: IncomingMessage,
@@ -94,7 +100,9 @@ export function streamTranscode(
     Connection: 'close',
   });
 
-  ffmpeg.stdout.pipe(res);
+  // This also ends the response, once the last bytes are through. Nothing else
+  // may: ffmpeg can be long gone while a slow TV still has film to collect.
+  ffmpeg.stdout.pipe(createLengthStamp(info.duration - startSeconds)).pipe(res);
 
   const kill = (): void => {
     if (!ffmpeg.killed) ffmpeg.kill('SIGKILL');
@@ -112,6 +120,5 @@ export function streamTranscode(
     if (code && code !== 255 && !res.writableEnded) {
       log.error(`ffmpeg exited ${code}: ${stderr.trim().split('\n').slice(-3).join(' | ')}`);
     }
-    if (!res.writableEnded) res.end();
   });
 }

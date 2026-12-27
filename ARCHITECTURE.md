@@ -62,6 +62,7 @@ media/                What to do with a file
   playbackPolicy.ts     Mode choice + ffmpeg arguments       [tested, pure]
   probe.ts              ffprobe -> normalised metadata
   streaming.ts          Byte-range file serving, ffmpeg piping
+  streamLength.ts       States the film's length in a live stream [tested]
   byteRange.ts          Range header parsing                 [tested, pure]
   ffmpeg.ts             Process primitives, encoder detection
   posters.ts            One representative frame per title
@@ -153,6 +154,19 @@ pending: shown immediately, committed only once the viewer stops pressing.
 `timeline.ts` owns all of it, which is why subtitles are rendered by hand rather
 than through a `<track>` element — native cues follow the element's clock, which
 is the wrong clock.
+
+**A clock that stops.** `currentTime` never passes `duration`, and a Samsung TV
+settles on a `duration` once, when the stream opens. ffmpeg cannot state one for
+a stream it is still making, so the TV took the first fragment for the whole
+film: logged from the set itself, `duration` read 1.04 and `currentTime` stopped
+there while the picture carried on. The scrubber froze, the resume point was
+saved where the viewer had pressed play, and Play after a pause did nothing,
+because the element believed it had finished.
+
+`streamLength.ts` fixes the cause by writing the remaining length into the
+header as it goes past. It overwrites the zeros ffmpeg left and never inserts
+anything: fragments locate their samples by absolute byte position, so a longer
+header would misplace every one.
 
 **Rows hand off to a grid.** A horizontal row is a browsing device for roughly
 twenty items; past that it is a corridor, and reaching the three hundredth item
