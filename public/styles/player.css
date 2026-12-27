@@ -166,6 +166,21 @@
   transition: height 0.12s;
 }
 
+/* What the pointer actually has to land on. A cursor steered with a d-pad
+   cannot be parked on a 6px line, and a near miss fell through to the panel
+   behind, which ignored it. This stops short of the buttons on purpose: a press
+   that just misses Play should do nothing, not jump to another part of the
+   film. */
+.track::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: var(--hit-target);
+  transform: translateY(-50%);
+}
+
 .track .played {
   position: absolute;
   top: 0;

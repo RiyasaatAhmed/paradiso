@@ -93,6 +93,16 @@ So the rule stands as written — no `:hover` rules that mean anything on their
 own — while the behaviour it was protecting survives on hardware the source
 document never had to consider.
 
+## Thin lines still need a full-size target
+
+That same cursor cannot be parked on a thin line. So the scrubber is drawn 6px
+tall but takes a press over `--hit-target`: the source's 44px touch target, times
+`--scale` like everything else. The extra height is an invisible `::before`, so
+nothing on screen changes. Give any other thin control the same treatment.
+
+It stops short of the buttons below on purpose. A press that just misses Play
+should do nothing, not jump to another part of the film.
+
 ## One accent, and no second one
 
 `--primary` `#0066cc` fills. `--primary-on-dark` `#2997ff` is its dark-surface

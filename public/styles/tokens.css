@@ -126,6 +126,10 @@
      can read rather than something only the header knows. */
   --topbar-h: calc(var(--space-md) * 2 + 44px * var(--scale));
 
+  /* What a control drawn too thin to hit still gives the pointer to land on:
+     the document's 44px touch target, scaled like the type. */
+  --hit-target: calc(44px * var(--scale));
+
   /* ------------------------------------------------------------ depth */
 
   /* The only shadow in the system, and it belongs to artwork resting on a
